@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JobSearchAI — Local Dashboard</title>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --card: #ffffff;
+      --ink: #171717;
+      --muted: #66645e;
+      --line: #e4e1d9;
+      --accent: #e85d75;
+      --accent-soft: #fdecef;
+      --ok: #1f7a5a;
+      --ok-soft: #e6f4ee;
+      --warn: #a0660a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+    header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; position: sticky; top: 0; z-index: 10; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+    .brand span.dot { color: var(--accent); font-size: 22px; }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav button { border: 1px solid transparent; background: transparent; padding: 7px 14px; border-radius: 999px; cursor: pointer; font-weight: 500; color: var(--muted); }
+    nav button.active { background: var(--ink); color: #fff; }
+    .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+    main { max-width: 1260px; margin: 0 auto; padding: 20px 24px 60px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+    .stat .num { font-size: 24px; font-weight: 700; }
+    .stat .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    input, textarea, select { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: #fff; color: var(--ink); }
+    button.btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+    button.btn:disabled { opacity: 0.55; cursor: wait; }
+    .split { display: grid; grid-template-columns: 1.05fr 1.2fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .job-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; background: #fff; transition: border-color .12s; }
+    .job-item:hover, .job-item.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .job-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .score { font-weight: 700; font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); white-space: nowrap; }
+    .score.mid { background: #fff4df; color: var(--warn); }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #f0eee7; color: var(--muted); margin: 4px 4px 0 0; }
+    pre, .box { background: #faf9f5; border: 1px solid var(--line); border-radius: 10px; padding: 12px; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; max-height: 300px; overflow: auto; }
+    .section-title { font-weight: 700; font-size: 13px; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .hidden { display: none; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; z-index: 50; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    a { color: #b52d47; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot">*</span> JobSearchAI <span class="pill" id="providerBadge">loading...</span></div>
+    <nav>
+      <button class="active" data-tab="jobs">Jobs</button>
+      <button data-tab="outreach">Outreach Queue</button>
+      <button data-tab="signals">Funding Signals</button>
+      <button data-tab="tools">Email Permutator</button>
+      <button data-tab="settings">Resume & Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="stats" id="statsBar"></div>
+
+    <!-- JOBS TAB -->
+    <section id="tab-jobs">
+      <div class="card" style="margin-bottom:14px;padding:12px 14px">
+        <div class="toolbar" style="margin-bottom:8px">
+          <input id="roleFilter" placeholder="Role names (comma-separated, e.g. Staff, Principal, AI PM)" style="min-width:290px;flex:1" />
+          <select id="locationFilter" onchange="onLocationPreset()">
+            <option value="">All locations</option>
+            <option value="remote_india">Remote (India / Global)</option>
+            <option value="hyderabad">Hyderabad</option>
+            <option value="bengaluru">Bengaluru / Bangalore</option>
+            <option value="india">All India</option>
+            <option value="custom">Custom location…</option>
+          </select>
+          <input id="customLocation" class="hidden" placeholder="Type city/country..." style="width:150px" />
+          <select id="minTcFilter">
+            <option value="0">Any package</option>
+            <option value="75">≥ ₹75 LPA</option>
+            <option value="85">≥ ₹85 LPA</option>
+            <option value="100">≥ ₹1.0 Cr</option>
+            <option value="120">≥ ₹1.2 Cr</option>
+          </select>
+          <select id="freshnessFilter">
+            <option value="0">Any freshness</option>
+            <option value="3">Last 3 days</option>
+            <option value="7">Last 7 days</option>
+            <option value="14">Last 14 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="60">Last 60 days</option>
+          </select>
+          <select id="minScoreFilter">
+            <option value="0">All scores</option>
+            <option value="60">Score ≥ 60</option>
+            <option value="75">Score ≥ 75</option>
+            <option value="90">Score ≥ 90</option>
+          </select>
+        </div>
+        <div class="toolbar" style="margin-bottom:0;justify-content:space-between">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <span class="meta" style="margin:0">Quick roles:</span>
+            <button class="btn" style="padding:4px 10px;font-size:12px" onclick="setRoleChip('Staff Product Manager')">Staff PM</button>
+            <button class="btn" style="padding:4px 10px;font-size:12px" onclick="setRoleChip('Principal')">Principal PM</button>
+            <button class="btn" style="padding:4px 10px;font-size:12px" onclick="setRoleChip('Group Product')">Group PM</button>
+            <button class="btn" style="padding:4px 10px;font-size:12px" onclick="setRoleChip('AI, Agent, Data')">AI / Data PM</button>
+            <button class="btn" style="padding:4px 10px;font-size:12px" onclick="resetFilters()">Clear</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="btn" onclick="loadJobs()">Apply Filters</button>
+            <button class="btn primary" id="scanBtn" onclick="runScan()">Scan ATS Boards</button>
+            <button class="btn dark" onclick="sendDigest()">Send JD Digest</button>
+            <button class="btn" onclick="checkReplies()">Check Replies</button>
+          </div>
+        </div>
+      </div>
+      <div class="split">
+        <div class="card">
+          <div class="section-title" style="margin-top:0">Matched Roles</div>
+          <div id="jobsList">No jobs yet — click <b>Scan ATS Boards</b> to pull live roles from Greenhouse, Ashby, Lever, Workable &amp; Recruitee.</div>
+        </div>
+        <div class="card" id="jobDetail">
+          <p style="color:var(--muted)">Select a role on the left to inspect its JD, hiring contacts, tailored resume, cover letter, and feedback revisions.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- OUTREACH TAB -->
+    <section id="tab-outreach" class="hidden">
+      <div class="card">
+        <div class="toolbar" style="justify-content:space-between">
+          <div class="section-title" style="margin:0">Outreach & 3/5/7-Day Follow-Up Queue</div>
+          <button class="btn" onclick="loadOutreach()">Refresh</button>
+        </div>
+        <div id="outreachTable"></div>
+      </div>
+    </section>
+
+    <!-- SIGNALS TAB -->
+    <section id="tab-signals" class="hidden">
+      <div class="card">
+        <div class="section-title" style="margin-top:0">Recent Startup Funding Signals (Hidden Jobs)</div>
+        <div id="signalsList"></div>
+      </div>
+    </section>
+
+    <!-- TOOLS TAB -->
+    <section id="tab-tools" class="hidden">
+      <div class="card" style="max-width:600px">
+        <div class="section-title" style="margin-top:0">Free Email Permutator (No Signup)</div>
+        <p class="meta">Enter a hiring manager or founder name and company domain to generate likely work emails (skips generic careers@ / hr@).</p>
+        <div class="toolbar" style="margin-top:12px">
+          <input id="permName" placeholder="Full Name (e.g., Jane Doe)" style="flex:1" />
+          <input id="permDomain" placeholder="Domain (e.g., stripe.com)" style="flex:1" />
+          <button class="btn primary" onclick="runPermuter()">Generate</button>
+        </div>
+        <div id="permOut" class="box"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS TAB -->
+    <section id="tab-settings" class="hidden">
+      <div class="split">
+        <div class="card">
+          <div class="section-title" style="margin-top:0">Base Resume (Immutable Source of Truth)</div>
+          <p class="meta">Tailored versions are saved separately under <code>output/</code> and never overwrite this master resume.</p>
+          <textarea id="baseResumeBox" rows="20" style="width:100%;margin-top:8px;font-family:monospace;font-size:12.5px;"></textarea>
+          <div style="margin-top:10px"><button class="btn primary" onclick="saveSettings()">Save Resume & Settings</button></div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-top:0">Config JSON (Roles, AI Provider, Sending Mode)</div>
+          <textarea id="configBox" rows="14" style="width:100%;font-family:monospace;font-size:12px;"></textarea>
+          <div class="section-title">Companies JSON (ATS Boards)</div>
+          <textarea id="companiesBox" rows="10" style="width:100%;font-family:monospace;font-size:12px;"></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let currentJobId = null;
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+      return res.json();
+    }
+
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+        document.getElementById('tab-' + tab).classList.remove('hidden');
+        if (tab === 'outreach') loadOutreach();
+        if (tab === 'signals') loadSignals();
+        if (tab === 'settings') loadSettings();
+      });
+    });
+
+    async function loadStatus() {
+      const s = await api('/api/status');
+      document.getElementById('providerBadge').textContent = `AI: ${s.provider} · mode: ${s.sending_mode}`;
+      const st = s.stats || {};
+      document.getElementById('statsBar').innerHTML = [
+        ['Total Jobs', st.total_jobs || 0],
+        ['Strong Matches', st.strong_matches || 0],
+        ['Contacts Found', st.contacts_found || 0],
+        ['Drafts', st.drafts_generated || 0],
+        ['Pending Outreach', st.pending_outreach || 0],
+        ['Funding Signals', st.funding_signals || 0],
+      ].map(([l, n]) => `<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join('');
+    }
+
+    function onLocationPreset() {
+      const sel = document.getElementById('locationFilter').value;
+      document.getElementById('customLocation').classList.toggle('hidden', sel !== 'custom');
+      if (sel !== 'custom') loadJobs();
+    }
+
+    function setRoleChip(val) {
+      document.getElementById('roleFilter').value = val;
+      loadJobs();
+    }
+
+    function resetFilters() {
+      document.getElementById('roleFilter').value = '';
+      document.getElementById('locationFilter').value = '';
+      document.getElementById('customLocation').value = '';
+      document.getElementById('customLocation').classList.add('hidden');
+      document.getElementById('minTcFilter').value = '0';
+      document.getElementById('freshnessFilter').value = '0';
+      document.getElementById('minScoreFilter').value = '0';
+      loadJobs();
+    }
+
+    ['roleFilter', 'customLocation'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') loadJobs();
+      });
+    });
+    ['minTcFilter', 'freshnessFilter', 'minScoreFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => loadJobs());
+    });
+
+    async function loadJobs() {
+      const role = encodeURIComponent(document.getElementById('roleFilter').value.trim());
+      const locPreset = document.getElementById('locationFilter').value;
+      const locRaw = locPreset === 'custom' ? document.getElementById('customLocation').value.trim() : locPreset;
+      const loc = encodeURIComponent(locRaw);
+      const minTc = document.getElementById('minTcFilter').value;
+      const days = document.getElementById('freshnessFilter').value;
+      const minScore = document.getElementById('minScoreFilter').value;
+      const data = await api(`/api/jobs?role=${role}&location=${loc}&min_tc=${minTc}&days=${days}&min_score=${minScore}`);
+      const list = data.jobs || [];
+      const el = document.getElementById('jobsList');
+      if (!list.length) {
+        el.innerHTML = `<p class="meta">No jobs match these filters. Try widening freshness, location, or package — or click <b>Scan ATS Boards</b>.</p>`;
+        return;
+      }
+      el.innerHTML = list.map(j => {
+        const ageBadge = j.age_days !== null && j.age_days !== undefined
+          ? `<span class="tag">${j.age_days === 0 ? 'Today' : j.age_days + 'd ago'} · ${esc(j.posted_date)}</span>`
+          : '';
+        const tcBadge = j.estimated_tc ? `<span class="tag" style="background:#e6f4ee;color:#1f7a5a;font-weight:600">${esc(j.estimated_tc)}</span>` : '';
+        return `
+        <div class="job-item ${j.id === currentJobId ? 'selected' : ''}" onclick="selectJob(${j.id})">
+          <div class="job-head">
+            <div><strong>#${j.id} ${esc(j.title)}</strong><div class="meta">${esc(j.company)} · ${esc(j.location)} · ${esc(j.ats)}</div></div>
+            <span class="score ${j.score < 70 ? 'mid' : ''}">${j.score}/100</span>
+          </div>
+          <div style="margin-top:4px">${ageBadge}${tcBadge}</div>
+          <div class="meta" style="margin-top:6px">${esc(j.match_reason || '')}</div>
+          <div>${(j.key_skills || '').split(',').filter(Boolean).slice(0,5).map(s => `<span class="tag">${esc(s.trim())}</span>`).join('')}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function selectJob(id) {
+      currentJobId = id;
+      const j = await api(`/api/jobs/${id}`);
+      const draft = (j.drafts || [])[0];
+      const contactsHtml = (j.contacts || []).map(c =>
+        `<div class="meta">• <b>${esc(c.name)}</b> (${esc(c.role_title || c.contact_type)}) — <code>${esc(c.email || 'no email')}</code> [${esc(c.email_status)}] ${c.linkedin_url ? `<a href="${esc(c.linkedin_url)}" target="_blank">LinkedIn</a>` : ''}</div>`
+      ).join('') || '<div class="meta">No contacts yet. Click <b>Find Contacts</b> or add manually below.</div>';
+
+      document.getElementById('jobDetail').innerHTML = `
+        <div class="job-head">
+          <div>
+            <h2 style="margin:0;font-size:20px">${esc(j.title)}</h2>
+            <div class="meta">${esc(j.company)} · ${esc(j.location)} · <a href="${esc(j.url)}" target="_blank">Open Posting ↗</a></div>
+          </div>
+          <span class="score">${j.score}/100</span>
+        </div>
+
+        <div class="toolbar" style="margin-top:12px">
+          <button class="btn primary" onclick="draftJob(${j.id})">${draft ? 'Regenerate Draft' : 'Tailor Resume & Cover'}</button>
+          <button class="btn" onclick="findContacts(${j.id})">Find Contacts</button>
+          <button class="btn dark" onclick="autoApply(${j.id})">Pre-Fill Application (UI)</button>
+        </div>
+
+        <div class="section-title">Hiring Contacts (Waterfall)</div>
+        ${contactsHtml}
+        <div class="toolbar" style="margin-top:8px">
+          <input id="mcName" placeholder="Name" style="width:140px" />
+          <input id="mcRole" placeholder="Role" style="width:130px" />
+          <input id="mcEmail" placeholder="Email" style="width:170px" />
+          <button class="btn" onclick="addManualContact(${j.id})">+ Add</button>
+        </div>
+
+        ${draft ? `
+          <div class="section-title">Latest Draft (v${draft.version} · ${esc(draft.provider_used)})</div>
+          <div class="section-title" style="font-size:11px">Cold Email (${esc(draft.cold_email_subject)})</div>
+          <pre>${esc(draft.cold_email_body)}</pre>
+          <div class="section-title" style="font-size:11px">Cover Letter</div>
+          <pre>${esc(draft.cover_letter)}</pre>
+          <div class="section-title" style="font-size:11px">Tailored Resume (Preserves Original Facts)</div>
+          <pre>${esc(draft.tailored_resume)}</pre>
+          <div class="section-title" style="font-size:11px">Changes vs Base Resume</div>
+          <pre>${esc(draft.diff_notes)}</pre>
+        ` : ''}
+
+        <div class="section-title">Feedback Revision Loop</div>
+        <textarea id="feedbackInput" rows="2" placeholder="e.g., Emphasize my B2B SaaS growth metrics and shorten the cover letter to 2 paragraphs." style="width:100%"></textarea>
+        <div style="margin-top:8px"><button class="btn primary" onclick="submitFeedback(${j.id})">Revise with Feedback</button></div>
+
+        <div class="section-title">Job Description</div>
+        <pre>${esc(j.jd_text)}</pre>
+      `;
+      loadJobs();
+    }
+
+    async function runScan() {
+      const btn = document.getElementById('scanBtn');
+      btn.disabled = true; btn.textContent = 'Scanning...';
+      try {
+        const res = await api('/api/scan', { method: 'POST', body: JSON.stringify({}) });
+        toast(`Scanned ${res.companies_scanned} companies: ${res.new_jobs_saved} new matches, ${res.funding_signals_added} funding signals.`);
+        loadStatus(); loadJobs();
+      } finally {
+        btn.disabled = false; btn.textContent = 'Scan ATS Boards';
+      }
+    }
+
+    async function draftJob(id) {
+      toast('Generating tailored resume, cover letter & cold email...');
+      const res = await api(`/api/jobs/${id}/draft`, { method: 'POST', body: JSON.stringify({}) });
+      toast(res.error ? `Error: ${res.error}` : `Saved draft v${res.version} (${res.provider_used})`);
+      loadStatus(); selectJob(id);
+    }
+
+    async function submitFeedback(id) {
+      const fb = document.getElementById('feedbackInput').value.trim();
+      if (!fb) return toast('Enter feedback first.');
+      toast('Revising draft with your feedback...');
+      const res = await api(`/api/jobs/${id}/draft`, { method: 'POST', body: JSON.stringify({ feedback: fb }) });
+      toast(res.error ? `Error: ${res.error}` : `Revised to v${res.version}`);
+      loadStatus(); selectJob(id);
+    }
+
+    async function findContacts(id) {
+      const res = await api(`/api/jobs/${id}/contacts`, { method: 'POST', body: JSON.stringify({}) });
+      toast(`Found ${(res.contacts || []).length} contact(s).`);
+      loadStatus(); selectJob(id);
+    }
+
+    async function addManualContact(id) {
+      await api(`/api/jobs/${id}/contacts`, {
+        method: 'POST',
+        body: JSON.stringify({
+          manual: true,
+          name: document.getElementById('mcName').value,
+          role_title: document.getElementById('mcRole').value,
+          email: document.getElementById('mcEmail').value,
+        })
+      });
+      toast('Contact added.');
+      selectJob(id);
+    }
+
+    async function autoApply(id) {
+      const res = await api(`/api/jobs/${id}/auto-apply`, { method: 'POST', body: JSON.stringify({}) });
+      alert(res.message || res.error);
+    }
+
+    async function sendDigest() {
+      const res = await api('/api/digest', { method: 'POST', body: JSON.stringify({}) });
+      toast(res.ok ? 'Digest email sent!' : (res.info || res.message));
+    }
+
+    async function checkReplies() {
+      const res = await api('/api/check-replies', { method: 'POST', body: JSON.stringify({}) });
+      toast(`Found ${res.found} email feedback reply(ies), processed ${(res.processed || []).length}.`);
+      loadStatus(); if (currentJobId) selectJob(currentJobId);
+    }
+
+    async function loadOutreach() {
+      const data = await api('/api/outreach');
+      const items = data.outreach || [];
+      document.getElementById('outreachTable').innerHTML = items.length ? `
+        <table>
+          <thead><tr><th>Role</th><th>To</th><th>Stage</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${items.map(o => `
+            <tr>
+              <td><b>${esc(o.job_title)}</b><div class="meta">${esc(o.company)}</div></td>
+              <td><code>${esc(o.to_email)}</code><div class="meta">${esc(o.subject)}</div></td>
+              <td>${esc(o.stage)}<div class="meta">${esc(o.scheduled_for || '')}</div></td>
+              <td><span class="tag">${esc(o.status)}</span></td>
+              <td>
+                <a class="btn" href="${esc(o.gmail_url)}" target="_blank">Open in Gmail</a>
+                ${o.status !== 'sent' ? `<button class="btn primary" onclick="sendOutreach(${o.id})">Send SMTP</button>` : ''}
+              </td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : '<p class="meta">No outreach queued yet. Generate a draft for a job with a contact email.</p>';
+    }
+
+    async function sendOutreach(id) {
+      const res = await api(`/api/outreach/${id}/send`, { method: 'POST', body: JSON.stringify({}) });
+      toast(res.ok ? 'Sent + scheduled 3/5/7-day follow-ups!' : res.message);
+      loadOutreach(); loadStatus();
+    }
+
+    async function loadSignals() {
+      const data = await api('/api/signals');
+      const items = data.signals || [];
+      document.getElementById('signalsList').innerHTML = items.length ? items.map(s => `
+        <div class="job-item" style="cursor:default">
+          <strong><a href="${esc(s.url)}" target="_blank">${esc(s.title)}</a></strong>
+          <div class="meta">${esc(s.published_at)} · ${esc(s.summary)}</div>
+        </div>`).join('') : '<p class="meta">No funding signals yet. Run a scan.</p>';
+    }
+
+    async function runPermuter() {
+      const name = document.getElementById('permName').value;
+      const domain = document.getElementById('permDomain').value;
+      const res = await api('/api/permute-emails', { method: 'POST', body: JSON.stringify({ name, domain }) });
+      document.getElementById('permOut').textContent = (res.emails || []).join('\n') || 'Enter a valid name and domain.';
+    }
+
+    async function loadSettings() {
+      const data = await api('/api/config');
+      document.getElementById('baseResumeBox').value = data.base_resume || '';
+      document.getElementById('configBox').value = JSON.stringify(data.config, null, 2);
+      document.getElementById('companiesBox').value = JSON.stringify(data.companies, null, 2);
+    }
+
+    async function saveSettings() {
+      const body = {
+        base_resume: document.getElementById('baseResumeBox').value,
+        config: JSON.parse(document.getElementById('configBox').value),
+        companies: JSON.parse(document.getElementById('companiesBox').value),
+      };
+      await api('/api/config', { method: 'POST', body: JSON.stringify(body) });
+      toast('Saved! Base resume, config, and companies updated.');
+      loadStatus();
+    }
+
+    loadStatus(); loadJobs();
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "llm_provider": "hybrid",
+  "ollama_base_url": "http://localhost:11434",
+  "ollama_model": "qwen3.5:4b",
+  "gemini_model": "gemini-2.0-flash",
+  "task_routing": {
+    "score": ["ollama", "gemini"],
+    "extract": ["ollama", "gemini"],
+    "followup": ["ollama", "gemini"],
+    "tailor": ["gemini", "ollama"],
+    "revise": ["gemini", "ollama"],
+    "general": ["ollama", "gemini"]
+  },
+  "openrouter_model": "meta-llama/llama-3.3-70b-instruct:free",
+  "openrouter_fallback_models": [
+    "nvidia/nemotron-3-super-120b-a12b:free",
+    "google/gemma-4-31b-it:free",
+    "qwen/qwen3-coder:free"
+  ],
+  "sending_mode": "approve",
+  "max_autopilot_per_weekday": 10,
+  "follow_up_days": [3, 5, 7],
+  "candidate": {
+    "name": "Dayanand Thakur",
+    "email": "dayathhakur@gmail.com",
+    "resume_path": "resume/base_resume.md",
+    "profile": "12+ YOE Staff/Principal Product Manager in Agentic AI, Data Platforms, Unified Lakehouse, Semantic/Context Layers, MCP/A2A, RAG/Graph RAG, NL2SQL, and Enterprise AI/ML. Previously Warner Bros. Discovery (Staff PM), PepsiCo (Principal PM, $26.4M savings), Amazon, Deloitte. Based in Hyderabad, India.",
+    "target_roles": [
+      "Staff Product Manager",
+      "Principal Product Manager",
+      "Group Product Manager",
+      "Lead Product Manager",
+      "Senior Product Manager",
+      "Director of Product",
+      "Head of Product",
+      "AI Product Manager",
+      "Product Manager"
+    ],
+    "exclude_keywords": [
+      "intern",
+      "internship",
+      "associate product manager",
+      "new grad",
+      "junior",
+      "product marketing"
+    ],
+    "locations": ["India", "Hyderabad", "Bengaluru", "Bangalore", "Remote", "Gurugram", "Gurgaon", "Mumbai", "Pune", "Chennai", "Noida", "APAC"],
+    "min_score": 60,
+    "top_n": 20,
+    "max_jobs_to_score_per_scan": 30
+  },
+  "digest": {
+    "enabled": true,
+    "to_email": "dayathhakur@gmail.com",
+    "subject_prefix": "[JobSearchAI]"
+  },
+  "telegram": {
+    "enabled": false
+  },
+  "funding_feeds": [
+    "https://techcrunch.com/category/startups/feed/",
+    "https://news.crunchbase.com/feed/"
+  ]
+}

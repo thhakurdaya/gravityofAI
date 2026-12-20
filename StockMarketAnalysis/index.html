@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>India Market Trend Scanner</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">LOCAL MARKET INTELLIGENCE</p>
+        <h1>India Market <span>Trend Scanner</span></h1>
+        <p class="subtitle">Live index snapshots and one-day Indian market news sentiment from your local browser.</p>
+      </div>
+      <button id="scan-button" type="button">
+        <span class="pulse"></span>
+        Scan live market
+      </button>
+    </header>
+
+    <section class="status-line">
+      <span id="status">Ready to scan</span>
+      <span id="scanned-at"></span>
+    </section>
+
+    <section id="error" class="error" hidden></section>
+
+    <section class="company-section">
+      <div class="section-title">
+        <div>
+          <p class="eyebrow">COMPANY RESEARCH</p>
+          <h2>Research a listed company</h2>
+        </div>
+        <span>Live Screener company data</span>
+      </div>
+
+      <form id="company-form" class="company-search card">
+        <label for="company-code">NSE/BSE company code</label>
+        <div class="company-search-row">
+          <input id="company-code" name="code" type="text" value="ZENSARTECH" maxlength="30" autocomplete="off" spellcheck="false">
+          <button id="company-button" type="submit">Open company</button>
+        </div>
+        <p>Try ZENSARTECH, TCS, INFY or RELIANCE. Data is fetched from the public Screener company page.</p>
+      </form>
+
+      <section id="company-error" class="error" hidden></section>
+      <p id="company-loading" class="loading" hidden>Loading live company data...</p>
+
+      <div id="company-detail" class="company-layout" hidden>
+        <article class="card company-card">
+          <div class="company-heading">
+            <div>
+              <p class="label">LIVE COMPANY PAGE</p>
+              <h2 id="company-name">--</h2>
+              <p id="company-code-label" class="company-code"></p>
+            </div>
+            <div class="company-price">
+              <strong id="company-price">--</strong>
+              <span id="company-change">--</span>
+            </div>
+          </div>
+
+          <div id="company-ratios" class="ratio-grid"></div>
+
+          <div class="company-copy">
+            <h3>About</h3>
+            <p id="company-about"></p>
+          </div>
+
+          <div class="pros-cons">
+            <div>
+              <h3>Pros</h3>
+              <ul id="company-pros"></ul>
+            </div>
+            <div>
+              <h3>Cons</h3>
+              <ul id="company-cons"></ul>
+            </div>
+          </div>
+
+          <div class="table-section">
+            <div class="section-title">
+              <h3>Quarterly results</h3>
+              <span>Latest available quarters</span>
+            </div>
+            <div id="company-quarterly" class="table-scroll"></div>
+          </div>
+
+          <div class="table-section">
+            <div class="section-title">
+              <h3>Peer comparison</h3>
+              <span>Live Screener table</span>
+            </div>
+            <div id="company-peers" class="table-scroll"></div>
+          </div>
+
+          <a id="company-source" class="source-link" target="_blank" rel="noopener noreferrer">Open original company page</a>
+        </article>
+
+        <aside class="card ai-card">
+          <div class="ai-heading">
+            <span class="ai-mark">AI</span>
+            <div>
+              <p class="label">COMPANY-SCOPED ASSISTANT</p>
+              <h2>Ask about this company</h2>
+            </div>
+          </div>
+          <p class="ai-copy">Ask in plain English. Answers are grounded in the live company summary, ratios, checklist and financial tables.</p>
+          <div id="chat-messages" class="chat-messages">
+            <div class="chat-message assistant">What would you like to understand about this company?</div>
+          </div>
+          <div id="chat-suggestions" class="chat-suggestions"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-question" type="text" maxlength="180" placeholder="Why did margins fall?" autocomplete="off">
+            <button type="submit">Ask</button>
+          </form>
+          <p class="ai-disclaimer">Local answer engine. Verify important facts against the original filings and company page.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="hero-grid">
+      <article class="card trend-card">
+        <p class="label">OVERALL TREND</p>
+        <div class="trend-row">
+          <div>
+            <h2 id="trend">--</h2>
+            <p id="trend-copy">Run a scan to analyze live market signals.</p>
+          </div>
+          <div class="score-ring" id="score-ring">
+            <span id="score">--</span>
+            <small>SCORE</small>
+          </div>
+        </div>
+      </article>
+
+      <article class="card method-card">
+        <p class="label">HOW IT WORKS</p>
+        <ol>
+          <li>Fetches NIFTY, SENSEX and BANK NIFTY snapshots</li>
+          <li>Scans current Indian market news via Google News RSS</li>
+          <li>Scores headline sentiment and combines it with index movement</li>
+        </ol>
+      </article>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Market pulse</h2>
+        <span>Yahoo Finance live chart data</span>
+      </div>
+      <div id="markets" class="market-grid">
+        <article class="card skeleton"></article>
+        <article class="card skeleton"></article>
+        <article class="card skeleton"></article>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <article class="card">
+        <div class="section-title">
+          <h2>Sector & theme signals</h2>
+          <span>News sentiment</span>
+        </div>
+        <div id="topics" class="topic-list">
+          <p class="empty">No scan data yet.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="section-title">
+          <h2>Latest headlines</h2>
+          <span>One-day scan</span>
+        </div>
+        <div id="articles" class="article-list">
+          <p class="empty">No scan data yet.</p>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      <strong>Local-only server.</strong> Requests go directly from this machine to public data sources.
+      <span id="disclaimer">Informational dashboard only. Not investment advice.</span>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

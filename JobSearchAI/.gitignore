@@ -1,0 +1,23 @@
+# Secrets & personal data — never commit
+.env
+.env.*
+!.env.example
+Resume_Mine/
+resume/base_resume.md
+resume/base_resume.backup-*
+resume/*.backup-*
+
+# Local runtime state
+data/
+output/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

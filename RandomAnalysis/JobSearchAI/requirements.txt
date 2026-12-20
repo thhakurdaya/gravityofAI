@@ -1,0 +1,6 @@
+# Core dependencies (minimal — no Node.js required!)
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# Optional UI automation for pre-filling applications (safe human-in-the-loop)
+# playwright>=1.48.0

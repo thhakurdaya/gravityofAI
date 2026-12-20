@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobSearchAI — local-first job search copilot</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brand">
+      <span class="brand-mark">JS</span>
+      <div>
+        <div class="brand-title">JobSearchAI</div>
+        <div class="brand-sub" id="brand-sub">local-first job search copilot</div>
+      </div>
+    </div>
+    <div class="topbar-mid" id="mode-pill" title="Current sending mode"></div>
+    <div class="topbar-actions">
+      <button class="btn ghost" id="btn-scan" title="Fetch ATS boards, public job boards (LinkedIn, Wellfound, Indeed) and funding RSS">Scan now</button>
+      <button class="btn ghost" id="btn-digest" title="Process due follow-ups and send the daily digest">Send digest</button>
+      <button class="btn ghost" id="btn-replies" title="Read IMAP replies containing #JOB_ID feedback">Check replies</button>
+      <button class="btn ghost" id="btn-activity-jump" title="Refresh data">↻ Refresh</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="jobs">Jobs <span class="tab-badge" id="badge-jobs">0</span></button>
+    <button class="tab" data-tab="approvals">Approvals <span class="tab-badge" id="badge-approvals">0</span></button>
+    <button class="tab" data-tab="followups">Follow-ups <span class="tab-badge" id="badge-followups">0</span></button>
+    <button class="tab" data-tab="signals">Funding signals <span class="tab-badge" id="badge-signals">0</span></button>
+    <button class="tab" data-tab="companies">Companies <span class="tab-badge" id="badge-companies">0</span></button>
+    <button class="tab" data-tab="activity">Activity</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <main id="main">
+    <section class="panel" id="panel-dashboard"></section>
+    <section class="panel hidden" id="panel-jobs">
+      <div class="jobs-layout">
+        <aside class="jobs-side">
+          <div class="side-search">
+            <input type="search" id="job-search" placeholder="Search title, company, location…" autocomplete="off">
+            <select id="job-sort" title="Sort jobs">
+              <option value="score">Best fit first</option>
+              <option value="newest">Newest first</option>
+              <option value="updated">Recently updated</option>
+              <option value="company">Company A–Z</option>
+            </select>
+          </div>
+          <div class="side-tools">
+            <select id="job-source" title="Filter by source">
+              <option value="all">All sources</option>
+              <option value="ats">Company ATS boards</option>
+              <option value="jobboards">Job boards (LinkedIn · Wellfound · Indeed)</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="wellfound">Wellfound</option>
+              <option value="indeed">Indeed</option>
+            </select>
+            <button class="btn sm" id="jobs-scan-boards" title="Search LinkedIn, Wellfound and Indeed for fresh roles (public pages only)">Scan job boards</button>
+          </div>
+          <div class="side-filters" id="job-status-filters"></div>
+          <div class="jobs-count" id="jobs-count"></div>
+          <div class="job-list" id="job-list"></div>
+        </aside>
+        <section class="job-detail" id="job-detail">
+          <div class="empty-detail">
+            <div class="empty-icon">🎯</div>
+            <h3>Select a job to inspect it</h3>
+            <p>Score it, tailor a resume &amp; cover letter, find contacts, and approve or send the application.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+    <section class="panel hidden" id="panel-approvals"></section>
+    <section class="panel hidden" id="panel-followups"></section>
+    <section class="panel hidden" id="panel-signals"></section>
+    <section class="panel hidden" id="panel-companies"></section>
+    <section class="panel hidden" id="panel-activity"></section>
+    <section class="panel hidden" id="panel-settings"></section>
+  </main>
+
+  <div id="toast-root" class="toast-root"></div>
+  <div id="modal-root" class="modal-root hidden">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modal-title"></h3>
+        <button class="icon-btn" data-close-modal aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="busy" class="busy hidden"><div class="spinner"></div><div id="busy-text">Working…</div></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
